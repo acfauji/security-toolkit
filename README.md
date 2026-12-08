@@ -13,7 +13,7 @@ Curated collection of security scripts, one-liners, and utilities for reconnaiss
 │   ├── port_scan.sh       # Quick TCP port scan
 │   └── http_probe.py      # HTTP/HTTPS status probing
 ├── hardening/             # Server hardening
-│   ├── ssh_hardening.sh   # SSH hardening (key-only, no root)
+│   ├── ssh_hardening.sh   # SSH hardening: key-only, dry-run, reversible
 │   └── server_check.sh    # Health & security checklist
 ├── osint/                 # OSINT automation
 │   ├── email_osint.sh     # Email/username public lookups
@@ -34,9 +34,22 @@ python3 recon/subdomain_enum.py example.com
 # Probe HTTP/HTTPS
 cat hosts.txt | python3 recon/http_probe.py
 
-# SSH hardening (run as root on target)
-sudo ./hardening/ssh_hardening.sh
+# SSH hardening — always dry-run first
+sudo ./hardening/ssh_hardening.sh --dry-run   # print the config, change nothing
+sudo ./hardening/ssh_hardening.sh             # apply: key-only, root by key
+sudo ./hardening/ssh_hardening.sh --no-root-login  # stronger: block root entirely
+sudo ./hardening/ssh_hardening.sh --undo      # remove and reload
 ```
+
+### Why `ssh_hardening.sh` is written the way it is
+
+| Decision | Reason |
+| --- | --- |
+| Writes `/etc/ssh/sshd_config.d/99-hardening.conf` | Drop-ins win over cloud-init defaults and are removed with one flag |
+| `PermitRootLogin prohibit-password` by default | A script that silently forbids root has locked operators out of more servers than it secured |
+| `--dry-run`, `--no-root-login`, `--undo` | You can inspect, escalate, and reverse without editing files by hand |
+| `sshd -t` before reload, reload not restart | A bad config never takes the live service down, and open sessions survive |
+| Prints a verification command at the end | Prove access from a **new** terminal before closing the one you have |
 
 ## ⚠️ Disclaimer
 
